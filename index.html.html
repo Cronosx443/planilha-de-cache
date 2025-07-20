@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planilha de Calculo de Cachê - Final</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f0f2f5; color: #333; line-height: 1.6; margin: 0; padding: 0; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 15px; }
+        header { 
+            background: linear-gradient(to bottom, #f5f7fa, #e1e5e8); 
+            color: #2c3e50;
+            padding: 20px; 
+            text-align: center; 
+            border-bottom: 2px solid #bdc3c7;
+        }
+        footer { background-color: #34495e; color: white; text-align: center; padding: 15px; margin-top: 20px; }
+        h1, h2, h3 { color: #2c3e50; }
+        .card { background-color: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); margin-top: 20px; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+        .form-group { margin-bottom: 5px; }
+        label { display: block; margin-bottom: 8px; font-weight: bold; color: #555; }
+        input, textarea { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; font-size: 16px; }
+        button { display: inline-block; width: 100%; padding: 12px 20px; border: none; border-radius: 5px; color: #fff; background-color: #3498db; font-size: 16px; font-weight: bold; cursor: pointer; transition: background-color 0.3s; margin-top: 5px;}
+        .button-group { display: flex; flex-direction: column; gap: 10px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; word-break: break-word; }
+        th { background-color: #ecf0f1; color: #2c3e50; }
+        .delete-btn { background-color: #e74c3c; width: auto; padding: 5px 10px; font-size: 14px; }
+        #print-area { display: none; }
+
+        @media print {
+            body > *:not(#print-area), .no-print { display: none; }
+            #print-area, #print-area * { visibility: visible; }
+            #print-area { display: block; position: absolute; left: 0; top: 0; width: 100%; }
+        }
+        
+        @media (min-width: 768px) {
+            .button-group { flex-direction: row; }
+        }
+    </style>
+</head>
+<body>
+
+    <header><h1>PLANILHA DE CÁLCULO DE CACHÊ</h1></header>
+    <div class="container">
+        <div class="card">
+            <h2 style="margin-top:0;">Seus Dados</h2>
+            <div class="form-grid">
+                <div class="form-group"><label for="userName">Seu Nome Completo</label><input type="text" id="userName" placeholder="Para identificação no relatório"></div>
+                <div class="form-group"><label for="userCpf">Seu CPF</label><input type="text" id="userCpf" placeholder="000.000.000-00"></div>
+            </div>
+            <h3 style="margin-top: 20px;">Dados para Pagamento</h3>
+            <div class="form-grid">
+                <div class="form-group"><label for="userPix">Chave PIX</label><input type="text" id="userPix" placeholder="E-mail, CPF, celular ou chave aleatória"></div>
+                <div class="form-group"><label for="userBank">Banco</label><input type="text" id="userBank" placeholder="Ex: Banco do Brasil, Nubank"></div>
+                <div class="form-group"><label for="userAgency">Agência</label><input type="text" id="userAgency" placeholder="Ex: 0001"></div>
+                <div class="form-group"><label for="userAccount">Conta Corrente</label><input type="text" id="userAccount" placeholder="Ex: 12345-6"></div>
+            </div>
+        </div>
+        <div class="card">
+            <h2 style="margin-top: 0;">Adicionar Novo Evento</h2>
+            <form id="addEventForm">
+                <div class="form-grid">
+                    <div class="form-group"><label for="eventDate">Dia do Evento</label><input type="date" id="eventDate"></div>
+                    <div class="form-group"><label for="eventName">Nome do Evento</label><input type="text" id="eventName" placeholder="Ex: Casamento João e Maria"></div>
+                    <div class="form-group"><label for="eventLocation">Local</label><input type="text" id="eventLocation" placeholder="Ex: Buffet Estrela"></div>
+                    <div class="form-group"><label for="startTime">Hora de Entrada</label><input type="time" id="startTime"></div>
+                    <div class="form-group"><label for="endTime">Hora de Saída</label><input type="time" id="endTime"></div>
+                    <div class="form-group"><label for="baseFee">Valor do Cachê (R$)</label><input type="number" id="baseFee" placeholder="1500"></div>
+                    <div class="form-group" style="grid-column: 1 / -1;"><label for="observations">Observações</label><textarea id="observations" rows="2" placeholder="Ex: Equipamento extra necessário"></textarea></div>
+                </div>
+                <button type="button" id="addEventBtn">Adicionar Evento</button>
+            </form>
+        </div>
+        <div class="card">
+            <h2 style="margin-top: 0;">Eventos Registrados</h2>
+            <div style="overflow-x:auto;">
+                <table id="eventsTable">
+                    <thead><tr><th>Sel.</th><th>Data</th><th>Evento</th><th>Local</th><th>Observações</th><th>Total</th><th class="no-print">Ação</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card summary-section">
+            <h3>Ações de Faturamento</h3>
+            <p>Selecione os eventos na tabela e escolha uma ação abaixo.</p>
+            <div class="button-group">
+                <button id="generatePdfBtn">Gerar Relatório em PDF</button>
+                <button id="createReminderBtn">Criar Lembrete de Pagamento</button>
+                <button id="prepareEmailBtn">Preparar E-mail de Cobrança</button>
+            </div>
+        </div>
+    </div>
+    <footer><p>&copy; 2025 - Ferramenta de Controle</p></footer>
+    
+    <div id="print-area"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('addEventBtn').addEventListener('click', addEvent);
+            document.getElementById('generatePdfBtn').addEventListener('click', handleGenerateReport);
+            document.getElementById('createReminderBtn').addEventListener('click', handleCreateReminder);
+            document.getElementById('prepareEmailBtn').addEventListener('click', handlePrepareEmail);
+        });
+
+        function addEvent() {
+            const eventDate = document.getElementById('eventDate').value;
+            if (Array.from(document.querySelectorAll('#eventsTable tbody tr')).some(row => row.dataset.rawDate === eventDate)) {
+                alert('Aviso: Já existe um evento registrado para esta data. Não é possível adicionar um evento duplicado.');
+                return;
+            }
+            const eventName = document.getElementById('eventName').value;
+            const eventLocation = document.getElementById('eventLocation').value;
+            const startTime = document.getElementById('startTime').value;
+            const endTime = document.getElementById('endTime').value;
+            const baseFee = parseFloat(document.getElementById('baseFee').value);
+            const observations = document.getElementById('observations').value;
+
+            if (!eventDate || !eventName || !startTime || !endTime || isNaN(baseFee) || baseFee <= 0) {
+                alert('Erro: Verifique se todos os campos obrigatórios (Data, Nome, Horários, Cachê) foram preenchidos corretamente.');
+                return;
+            }
+
+            const startDateTime = new Date(`${eventDate}T${startTime}`);
+            let endDateTime = new Date(`${eventDate}T${endTime}`);
+            if (endDateTime <= startDateTime) {
+                endDateTime.setDate(endDateTime.getDate() + 1);
+            }
+
+            const totalHours = (endDateTime - startDateTime) / (1000 * 60 * 60);
+            let overtimeCost = 0;
+            if (totalHours > 12) {
+                overtimeCost = (totalHours - 12) * (baseFee / 12);
+            }
+            const totalValue = baseFee + overtimeCost;
+            const tableBody = document.getElementById('eventsTable').getElementsByTagName('tbody')[0];
+            const newRow = tableBody.insertRow();
+
+            newRow.dataset.rawDate = eventDate;
+            newRow.dataset.eventData = JSON.stringify({
+                eventDate: new Date(eventDate + 'T00:00:00'), eventName,
+                eventLocation: eventLocation || '-', observations: observations || '-',
+                startTime, endTime, totalHours: totalHours.toFixed(2), baseFee: baseFee.toFixed(2),
+                overtimeCost: overtimeCost.toFixed(2), totalValue
+            });
+            newRow.innerHTML = `<td><input type="checkbox" class="event-checkbox"></td><td>${new Date(eventDate + 'T00:00:00').toLocaleDateString('pt-BR')}</td><td>${eventName}</td><td>${eventLocation || '-'}</td><td>${observations || '-'}</td><td><strong>R$ ${totalValue.toFixed(2)}</strong></td><td class="no-print"><button class="delete-btn" onclick="deleteRow(this)">Apagar</button></td>`;
+            
+            document.getElementById('addEventForm').reset();
+        }
+        
+        function deleteRow(btn) {
+            if (confirm('Tem certeza que deseja apagar este evento?')) {
+                btn.closest('tr').remove();
+            }
+        }
+
+        function getSelectedData() {
+            const userData = {
+                name: document.getElementById('userName').value, cpf: document.getElementById('userCpf').value,
+                pix: document.getElementById('userPix').value, bank: document.getElementById('userBank').value,
+                agency: document.getElementById('userAgency').value, account: document.getElementById('userAccount').value,
+            };
+            if (!userData.name || !userData.cpf) { alert('Por favor, preencha seu Nome Completo e CPF.'); return null; }
+            if (!userData.pix && (!userData.bank || !userData.agency || !userData.account)) {
+                alert('Preencha a Chave PIX ou os dados bancários completos (Banco, Agência e Conta).'); return null;
+            }
+            const selectedRows = document.querySelectorAll('.event-checkbox:checked');
+            if (selectedRows.length === 0) { alert('Nenhum evento selecionado.'); return null; }
+            
+            let totalSum = 0;
+            let eventsData = [];
+            let lastEventDate = null;
+            selectedRows.forEach(checkbox => {
+                const rowData = JSON.parse(checkbox.closest('tr').dataset.eventData);
+                totalSum += rowData.totalValue;
+                eventsData.push(rowData);
+                const currentEventDate = new Date(rowData.eventDate);
+                if (!lastEventDate || currentEventDate > lastEventDate) { lastEventDate = currentEventDate; }
+            });
+            return { userData, totalSum, eventsData, lastEventDate };
+        }
+
+        function handleGenerateReport() {
+            const data = getSelectedData();
+            if (!data) return;
+
+            const printArea = document.getElementById('print-area');
+            const reportRowsHtml = data.eventsData.map(e => `
+                <tr>
+                    <td>${new Date(e.eventDate).toLocaleDateString('pt-BR')}</td><td>${e.eventName}</td><td>${e.eventLocation}</td><td>${e.observations}</td>
+                    <td style="text-align: center;">${e.startTime}</td><td style="text-align: center;">${e.endTime}</td>
+                    <td style="text-align: right;">${e.totalHours}h</td><td style="text-align: right;">R$ ${e.baseFee}</td>
+                    <td style="text-align: right;">R$ ${e.overtimeCost}</td><td style="text-align: right; font-weight: bold;">R$ ${e.totalValue.toFixed(2)}</td>
+                </tr>`).join('');
+            
+            let paymentInfoHtml = `<p><strong>Chave PIX:</strong> ${data.userData.pix}</p>`;
+            if (data.userData.bank && data.userData.agency && data.userData.account) {
+                paymentInfoHtml += `<p><strong>Opção TED/DOC:</strong> Banco ${data.userData.bank} | Agência: ${data.userData.agency} | Conta: ${data.userData.account}</p>`;
+            }
+
+            printArea.innerHTML = `
+                <div style="font-family: Arial, sans-serif; margin: 20px;">
+                    <h2>Relatório de Serviços Prestados</h2><p><strong>Profissional:</strong> ${data.userData.name}</p>
+                    <p><strong>CPF:</strong> ${data.userData.cpf}</p><p><strong>Data de Emissão:</strong> ${new Date().toLocaleDateString('pt-BR')}</p><hr>
+                    <div style="background-color:#f9f9f9; padding: 10px; border-radius: 5px; margin-bottom: 20px;">
+                        <h4 style="margin-top:0;">Dados para Pagamento</h4>${paymentInfoHtml}</div>
+                    <table style="width: 100%; border-collapse: collapse; font-size: 10px;">
+                        <thead><tr>
+                            <th>Data</th><th>Evento</th><th>Local</th><th>Observação</th>
+                            <th style="text-align: center;">Entrada</th><th style="text-align: center;">Saída</th>
+                            <th style="text-align: right;">Duração</th><th style="text-align: right;">Cachê (R$)</th>
+                            <th style="text-align: right;">Extra (R$)</th><th style="text-align: right;">Total (R$)</th>
+                        </tr></thead>
+                        <tbody>${reportRowsHtml}</tbody>
+                        <tfoot><tr>
+                            <td colspan="9" style="text-align: right; font-weight: bold;">TOTAL GERAL</td>
+                            <td style="text-align: right; font-weight: bold;">R$ ${data.totalSum.toFixed(2)}</td>
+                        </tr></tfoot>
+                    </table>
+                </div>`;
+            window.print();
+        }
+
+        function handleCreateReminder() {
+            const data = getSelectedData();
+            if (!data) return;
+            const endDate = data.lastEventDate;
+            const endDay = endDate.getDate();
+            let paymentDate = new Date(endDate);
+            if (endDay <= 15) { paymentDate.setDate(25); } else {
+                paymentDate.setMonth(paymentDate.getMonth() + 1);
+                paymentDate.setDate(10);
+            }
+            const year = paymentDate.getFullYear();
+            const month = String(paymentDate.getMonth() + 1).padStart(2, '0');
+            const day = String(paymentDate.getDate()).padStart(2, '0');
+            const googleDate = `${year}${month}${day}`;
+            const eventTitle = `Lembrete: Receber Pagamento de R$ ${data.totalSum.toFixed(2)}`;
+            const eventDetails = `Lembrete para receber o pagamento referente aos eventos faturados. Valor total: R$ ${data.totalSum.toFixed(2)}.`;
+            const googleCalendarUrl = `https://www.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(eventTitle)}&dates=${googleDate}/${googleDate}&details=${encodeURIComponent(eventDetails)}&sf=true&output=xml`;
+            window.open(googleCalendarUrl, '_blank');
+        }
+
+        function handlePrepareEmail() {
+            const data = getSelectedData();
+            if (!data) return;
+            const eventDetailsForEmail = data.eventsData.map(e => {
+                let detail = `- ${e.eventName} (${new Date(e.eventDate).toLocaleDateString('pt-BR')}) (R$ ${e.totalValue.toFixed(2)})`;
+                if (e.observations && e.observations !== '-') { detail += ` | Obs: ${e.observations}`; }
+                return detail;
+            });
+            const emailBody = `Olá,\n\nReferente aos serviços prestados no período.\n\nResumo dos eventos:\n${eventDetailsForEmail.join('\n')}\n\nO valor total para pagamento é de R$ ${data.totalSum.toFixed(2)}.\n\n--- Dados para Pagamento ---\nPIX: ${data.userData.pix}\nBanco: ${data.userData.bank}\nAgência: ${data.userData.agency}\nConta: ${data.userData.account}\n\nAtenciosamente,\n${data.userData.name}\nCPF: ${data.userData.cpf}`;
+            const mailtoLink = `mailto:?subject=${encodeURIComponent('Cobrança de Serviços Prestados')}&body=${encodeURIComponent(emailBody)}`;
+            window.location.href = mailtoLink;
+        }
+    </script>
+</body>
+</html>
