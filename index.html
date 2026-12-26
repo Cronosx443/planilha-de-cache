@@ -1104,12 +1104,14 @@
           <select id="monthFilter" style="width:auto; min-width:140px;">
             <option value="">Todos os meses</option>
           </select>
-          <select id="statusFilter" style="width:auto; min-width:165px;">
-            <option value="all">Todos a receber</option>
+          <select id="statusFilter" style="width:auto; min-width:175px;">
+            <option value="unpaid" selected>Todos a receber</option>
+            <option value="all">Todos (incl. pagos)</option>
             <option value="pending">Pendentes</option>
             <option value="billed">Cobrados</option>
             <option value="today">Vencem hoje</option>
             <option value="overdue">Atrasados</option>
+            <option value="paid">Pagos</option>
           </select>
           <button id="selectVisibleBtn" class="btn btn-sm">Marcar visíveis</button>
           <button id="clearSelectionBtn" class="btn btn-sm btn-ghost">Limpar seleção</button>
@@ -1639,21 +1641,22 @@
     function getFilteredEvents() {
       const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
       const month = document.getElementById('monthFilter').value;
-      const status = document.getElementById('statusFilter').value;
+      const status = document.getElementById('statusFilter').value || 'unpaid';
 
       return state.events
         .filter(ev => {
-          if (ev.paid) return false;
           if (month && !(ev.eventDate || '').startsWith(month)) return false;
           if (q) {
             const hay = `${ev.eventName || ''} ${ev.eventLocation || ''} ${ev.observations || ''}`.toLowerCase();
             if (!hay.includes(q)) return false;
           }
           const st = eventStatus(ev);
-          if (status === 'pending' && st !== 'pending') return false;
-          if (status === 'overdue' && st !== 'overdue') return false;
-          if (status === 'today' && st !== 'today') return false;
-          if (status === 'billed' && !ev.billed) return false;
+          if (status === 'unpaid' && ev.paid) return false;
+          if (status === 'paid' && !ev.paid) return false;
+          if (status === 'pending' && (ev.paid || st !== 'pending')) return false;
+          if (status === 'overdue' && (ev.paid || st !== 'overdue')) return false;
+          if (status === 'today' && (ev.paid || st !== 'today')) return false;
+          if (status === 'billed' && (ev.paid || !ev.billed)) return false;
           return true;
         })
         .sort((a, b) => (b.eventDate || '').localeCompare(a.eventDate || '') || (b.startTime || '').localeCompare(a.startTime || ''));
@@ -1738,7 +1741,11 @@
     function renderMonthFilterAndDatalist() {
       const monthSel = document.getElementById('monthFilter');
       const current = monthSel.value;
-      const months = [...new Set(state.events.filter(e => !e.paid).map(e => (e.eventDate || '').slice(0, 7)).filter(Boolean))].sort().reverse();
+      const activeStatus = document.getElementById('statusFilter').value || 'unpaid';
+      const monthSource = (activeStatus === 'all' || activeStatus === 'paid')
+        ? state.events.filter(e => activeStatus === 'all' ? true : e.paid)
+        : state.events.filter(e => !e.paid);
+      const months = [...new Set(monthSource.map(e => (e.eventDate || '').slice(0, 7)).filter(Boolean))].sort().reverse();
       monthSel.innerHTML = `<option value="">Todos os meses</option>` +
         months.map(m => `<option value="${m}">${monthLabel(m)}</option>`).join('');
       if (months.includes(current)) monthSel.value = current;
@@ -1827,15 +1834,18 @@
     }
 
     function badgeForGroup(items) {
-      let overdue = 0, today = 0, billed = 0;
+      let paid = 0, overdue = 0, today = 0, billed = 0;
       for (const ev of items) {
         const st = eventStatus(ev);
-        if (st === 'overdue') overdue++;
+        if (st === 'paid') paid++;
+        else if (st === 'overdue') overdue++;
         else if (st === 'today') today++;
         else if (st === 'billed') billed++;
       }
-      if (overdue > 0) return `<span class="badge badge-overdue">${overdue} atrasado${overdue > 1 ? 's' : ''}</span>`;
+      if (paid === items.length) return `<span class="badge badge-paid">Todos pagos</span>`;
+      if (overdue > 0) return `<span class="badge badge-overdue">${overdue} atrasado${overdue > 1 ? 's' : ''}${paid > 0 ? ' • ' + paid + ' pago(s)' : ''}</span>`;
       if (today > 0) return `<span class="badge badge-today">${today} vence${today > 1 ? 'm' : ''} hoje</span>`;
+      if (paid > 0) return `<span class="badge badge-pending">${paid}/${items.length} pago${paid > 1 ? 's' : ''}</span>`;
       if (billed === items.length) return `<span class="badge badge-billed">Cobrado</span>`;
       if (billed > 0) return `<span class="badge badge-billed">${billed}/${items.length} cobrados</span>`;
       return `<span class="badge badge-pending">Pendente</span>`;
@@ -1848,7 +1858,7 @@
       document.getElementById('filteredCount').textContent = `${rows.length} diária${rows.length !== 1 ? 's' : ''} em ${groups.length} evento${groups.length !== 1 ? 's' : ''}`;
 
       if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state">Nenhum evento a receber encontrado com esses filtros.</div></td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state">Nenhum evento encontrado com esses filtros.</div></td></tr>`;
         renderBatchBar();
         return;
       }
@@ -2977,7 +2987,7 @@
       // Filters
       document.getElementById('searchInput').addEventListener('input', renderTable);
       document.getElementById('monthFilter').addEventListener('change', renderTable);
-      document.getElementById('statusFilter').addEventListener('change', renderTable);
+      document.getElementById('statusFilter').addEventListener('change', () => { renderMonthFilterAndDatalist(); renderTable(); });
 
       // Paid tab filters & reopen
       document.getElementById('paidSearchInput').addEventListener('input', renderPaidTable);
